@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Stickman Video Director · مخرج فيديو الأعواد</title>
+<meta name="claude:search" content="A bilingual Arabic and English web tool that turns a script or idea into a one-minute stickman video plan. It writes an English voiceover, a six-scene director’s plan you can revise, then six ready-to-use video-model prompts with music, sound and stitching notes. Based on the open-source Stickman Video Director skill. Similar to faceless YouTube storyboard generators.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf8f4;--card:#fff;--ink:#1c1b19;--mut:#6b675f;--line:#e4dfd5;--acc:#e4572e;--accink:#fff;--soft:#f3efe6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171614;--card:#22201d;--ink:#f1eee8;--mut:#a29c90;--line:#38352f;--acc:#ff7a52;--accink:#1a1a1a;--soft:#2b2824}}
+:root[data-theme="dark"]{--bg:#171614;--card:#22201d;--ink:#f1eee8;--mut:#a29c90;--line:#38352f;--acc:#ff7a52;--accink:#1a1a1a;--soft:#2b2824}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+h1{font-size:1.5rem;margin:0}
+.sub{color:var(--mut);margin:4px 0 20px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px}
+button.p{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.5;cursor:wait}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.card h2{font-size:1.1rem;margin:0 0 10px}
+textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row>label{flex:1;min-width:140px;font-size:.9rem;color:var(--mut)}
+.scene{border-top:1px solid var(--line);padding:12px 0}
+.scene:first-of-type{border-top:0}
+.scene b{color:var(--acc)}
+.tag{display:inline-block;font-size:.78rem;background:var(--soft);border-radius:6px;padding:1px 8px;margin-inline-end:6px;color:var(--mut)}
+pre{white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.vo{direction:ltr;text-align:left}
+.err{color:#c0392b}
+.hide{display:none}
+.msg{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1 data-i="title"></h1>
+<button id="lang">EN</button>
+</header>
+<p class="sub" data-i="sub"></p>
+
+<div class="card">
+<h2 data-i="s1"></h2>
+<textarea id="src" data-ph="ph"></textarea>
+<div class="row">
+<label><span data-i="style"></span>
+<select id="style">
+<option value="cozy">Cozy storytelling</option>
+<option value="minimal">Minimal hand-drawn</option>
+<option value="cave">Prehistoric cave</option>
+<option value="noir">Amber noir</option>
+<option value="pop">Modern pop</option>
+</select></label>
+<label><span data-i="tone"></span>
+<select id="tone">
+<option value="funny">Funny</option>
+<option value="inspiring">Inspiring</option>
+<option value="educational">Educational</option>
+<option value="dramatic">Dramatic</option>
+</select></label>
+</div>
+<div class="row"><button class="p" id="go1" data-i="go1"></button><span class="msg" id="st1"></span></div>
+</div>
+
+<div class="card hide" id="plan">
+<h2 data-i="s2"></h2>
+<div id="planOut"></div>
+<label class="msg" data-i="rev"></label>
+<textarea id="notes" style="min-height:70px" data-ph="revph"></textarea>
+<div class="row">
+<button id="redo" data-i="redo"></button>
+<button class="p" id="go2" data-i="go2"></button>
+<span class="msg" id="st2"></span>
+</div>
+</div>
+
+<div class="card hide" id="final">
+<h2 data-i="s3"></h2>
+<div id="finalOut"></div>
+<div class="row"><button id="dl" data-i="dl"></button><button id="copyAll" data-i="copyAll"></button></div>
+</div>
+
+<p class="msg" id="foot"></p>
+</div>
+
+<script>
+const T={
+ar:{title:"🎬 مخرج فيديو الأعواد",sub:"حوّل أي فكرة أو نص إلى فيديو قصير بالأعواد (دقيقة واحدة): تعليق صوتي، خطة إخراج من 6 مشاهد، ثم 6 Prompts جاهزة.",s1:"1) فكرتك أو نصك",style:"النمط البصري",tone:"النبرة",go1:"ولّد خطة الإخراج",s2:"2) مقترح المخرج (راجعه قبل الإنتاج)",rev:"ملاحظاتك للتعديل (اختياري)",redo:"أعد التوليد بالملاحظات",go2:"اعتمد وولّد الـ Prompts",s3:"3) حزمة الإنتاج النهائية",dl:"تنزيل كملف",copyAll:"نسخ الكل",ph:"الصق نصك أو اكتب فكرتك هنا (بأي لغة)…",revph:"مثال: اجعل النهاية أكثر مفاجأة، غيّر المشهد 3…",vo:"التعليق الصوتي (إنجليزي)",scene:"مشهد",ends:"النهاية",opens:"البداية التالية",copy:"نسخ",copied:"تم النسخ",busy:"جارٍ العمل…",fail:"تعذّر التنفيذ: ",nosample:"هذه الأداة تحتاج فتح الصفحة داخل Claude بحساب مسجّل.",prompts:"Prompts المشاهد (Gemini Omni Flash)",bgm:"الموسيقى",sfx:"المؤثرات",cont:"الاستمرارية",stitch:"الدمج النهائي",foot:"مبنية على مشروع Stickman Video Director (MIT). المحتوى يُولَّد بالذكاء الاصطناعي وقد يحتاج مراجعة."},
+en:{title:"🎬 Stickman Video Director",sub:"Turn any idea or script into a one-minute stickman video: voiceover, a six-scene director’s plan, then six ready prompts.",s1:"1) Your idea or script",style:"Visual style",tone:"Tone",go1:"Generate director’s plan",s2:"2) Director’s proposal (review before production)",rev:"Revision notes (optional)",redo:"Regenerate with notes",go2:"Approve & generate prompts",s3:"3) Final production package",dl:"Download file",copyAll:"Copy all",ph:"Paste your copy or describe your idea here (any language)…",revph:"e.g. make the ending more surprising, change scene 3…",vo:"Voiceover (English)",scene:"Scene",ends:"Ends with",opens:"Next opens with",copy:"Copy",copied:"Copied",busy:"Working…",fail:"Failed: ",nosample:"This tool needs the page opened inside Claude with a signed-in account.",prompts:"Scene prompts (Gemini Omni Flash)",bgm:"Music",sfx:"Sound effects",cont:"Continuity",stitch:"Final stitching",foot:"Based on the Stickman Video Director project (MIT). Output is AI-generated and may need review."}
+};
+let L="ar",plan=null,pack=null;
+const $=id=>document.getElementById(id);
+function apply(){
+const t=T[L];document.documentElement.lang=L;document.documentElement.dir=L==="ar"?"rtl":"ltr";
+document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t[e.dataset.i]);
+document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=t[e.dataset.ph]);
+$("lang").textContent=L==="ar"?"EN":"عربي";$("foot").textContent=t.foot;
+if(plan)renderPlan();if(pack)renderPack();
+}
+$("lang").onclick=()=>{L=L==="ar"?"en":"ar";apply()};
+const langName=()=>L==="ar"?"Arabic":"English";
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function copyBtn(text){const b=el("button",T[L].copy);b.onclick=async()=>{try{await navigator.clipboard.writeText(text);b.textContent=T[L].copied;setTimeout(()=>b.textContent=T[L].copy,1200)}catch(e){}};return b}
+async function ask(prompt){
+const s=await claude.use("sample");
+if(!s)throw {message:T[L].nosample};
+return s.json(prompt,{modelTier:"complex",cache:false});
+}
+const STYLES={cozy:"cozy colorful everyday storytelling",minimal:"minimal hand-drawn white background",cave:"prehistoric cave, comedic twist",noir:"amber noir, warm-lit city, deep shadows",pop:"modern pop, bold colors, tech lighting"};
+function planPrompt(){
+return `You are a stickman video director. Turn the user's copy into a ONE-MINUTE stickman video plan with exactly 6 scenes of ~10 seconds each.
+Style: ${STYLES[$("style").value]}. Tone: ${$("tone").value}.
+Rules: visual-first; the story must be shown, not only told; each scene's ending frame must match the next scene's opening frame for clean transitions; keep one consistent stick-figure hero.
+Write "voiceover" in English (about 150 words total, natural spoken English). Write all other text fields in ${langName()}.
+Return ONLY JSON, no markdown: {"voiceover":"...","scenes":[{"title":"...","visual":"...","narration":"English line spoken in this scene","ending":"final frame","next_opening":"how the next scene opens (empty for scene 6)"}]}
+${plan&&$("notes").value.trim()?"Previous plan:\n"+JSON.stringify(plan)+"\nApply these revision notes: "+$("notes").value.trim()+"\n":""}
+User copy:
+${$("src").value.trim()}`;
+}
+function renderPlan(){
+const t=T[L],o=$("planOut");o.replaceChildren();
+o.append(el("b",t.vo));
+const v=el("pre",plan.voiceover,"vo");o.append(v,copyBtn(plan.voiceover));
+plan.scenes.forEach((s,i)=>{
+const d=el("div",null,"scene");
+d.append(el("b",t.scene+" "+(i+1)+" — "+s.title),el("div",s.visual));
+const n=el("div",s.narration,"vo");n.style.color="var(--mut)";d.append(n);
+const g=el("div");g.style.marginTop="6px";
+g.append(el("span",t.ends,"tag"),document.createTextNode(s.ending));
+if(s.next_opening){g.append(document.createElement("br"),el("span",t.opens,"tag"),document.createTextNode(s.next_opening))}
+d.append(g);o.append(d);
+});
+$("plan").classList.remove("hide");
+}
+function packPrompt(){
+return `Create the production package for this approved one-minute stickman video plan, for Gemini Omni Flash (video model).
+Style: ${STYLES[$("style").value]}.
+Plan: ${JSON.stringify(plan)}
+Write exactly 6 scene prompts in English. Each must be self-contained (describe the stick-figure character consistently, setting, camera, motion, ~10 seconds, the exact ending frame, and that the next scene opens matching it). Do not ask for captions burned into the video.
+Write bgm, sfx, continuity and stitching guidance in ${langName()}.
+Return ONLY JSON: {"prompts":["p1","p2","p3","p4","p5","p6"],"bgm":"...","sfx":"...","continuity":"...","stitching":"..."}`;
+}
+function renderPack(){
+const t=T[L],o=$("finalOut");o.replaceChildren();
+o.append(el("b",t.prompts));
+pack.prompts.forEach((p,i)=>{o.append(el("div",t.scene+" "+(i+1),"tag"),el("pre",p),copyBtn(p))});
+[["bgm",t.bgm],["sfx",t.sfx],["cont",t.cont],["stitch",t.stitch]].forEach(([k,h])=>{
+const v=pack[k==="cont"?"continuity":k==="stitch"?"stitching":k];
+const d=el("div",null,"scene");d.append(el("b",h),el("div",v));o.append(d)});
+$("final").classList.remove("hide");
+}
+function asText(){
+let s="# Voiceover\n\n"+plan.voiceover+"\n\n# Plan\n";
+plan.scenes.forEach((x,i)=>s+=`\n## ${i+1}. ${x.title}\n${x.visual}\nVO: ${x.narration}\nEnd: ${x.ending}\n`);
+s+="\n# Prompts\n";pack.prompts.forEach((p,i)=>s+=`\n## Scene ${i+1}\n${p}\n`);
+s+=`\n# BGM\n${pack.bgm}\n\n# SFX\n${pack.sfx}\n\n# Continuity\n${pack.continuity}\n\n# Stitching\n${pack.stitching}\n`;return s;
+}
+async function run(btn,st,fn){
+btn.disabled=true;st.textContent=T[L].busy;st.className="msg";
+try{await fn();st.textContent=""}catch(e){st.textContent=T[L].fail+(e&&e.message||e);st.className="err"}
+btn.disabled=false;
+}
+function gen1(btn,st){return run(btn,st,async()=>{
+if(!$("src").value.trim())return;
+const r=await ask(planPrompt());
+if(!r||!Array.isArray(r.scenes))throw {message:"bad format"};
+plan=r;pack=null;$("final").classList.add("hide");renderPlan();});}
+$("go1").onclick=()=>{plan=null;gen1($("go1"),$("st1"))};
+$("redo").onclick=()=>gen1($("redo"),$("st2"));
+$("go2").onclick=()=>run($("go2"),$("st2"),async()=>{
+const r=await ask(packPrompt());
+if(!r||!Array.isArray(r.prompts))throw {message:"bad format"};
+pack=r;renderPack();});
+$("copyAll").onclick=async()=>{try{await navigator.clipboard.writeText(asText());$("copyAll").textContent=T[L].copied;setTimeout(()=>$("copyAll").textContent=T[L].copyAll,1200)}catch(e){}};
+$("dl").onclick=async()=>{try{const d=await claude.use("downloads");if(d)await d.save({filename:"stickman-video-package.md",data:asText()})}catch(e){}};
+apply();
+</script>
+</body>
+</html>
